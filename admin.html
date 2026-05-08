@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Admin Dashboard</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Lora&family=Cinzel:wght@700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --cream:#f5efe6;
+  --brown:#6b3f1e;
+  --gold:#c9912a;
+  --dark:#1a0e06;
+  --green:#2e7d32;
+}
+
+body {
+  margin:0;
+  font-family:'Lora';
+  background:var(--cream);
+}
+
+/* SIDEBAR */
+.sidebar {
+  width:240px;
+  height:100vh;
+  background:var(--dark);
+  position:fixed;
+  padding:20px;
+  color:white;
+}
+
+.sidebar h2 {
+  color:var(--gold);
+  font-family:'Cinzel';
+}
+
+.menu a {
+  display:block;
+  color:#ccc;
+  margin-top:15px;
+  text-decoration:none;
+}
+
+.menu a:hover {
+  color:var(--gold);
+}
+
+/* MAIN */
+.main {
+  margin-left:260px;
+  padding:30px;
+}
+
+.card {
+  background:white;
+  padding:20px;
+  border-radius:10px;
+  margin-bottom:20px;
+}
+
+/* STATUS */
+.status {
+  padding:4px 10px;
+  border-radius:20px;
+  font-size:12px;
+}
+
+.pending { background:orange; color:white; }
+.done { background:green; color:white; }
+
+/* BUTTON */
+button {
+  margin-left:10px;
+  padding:5px 10px;
+  border:none;
+  cursor:pointer;
+}
+
+.confirm { background:green; color:white; }
+.delete { background:red; color:white; }
+
+</style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <h2>ADMIN</h2>
+  <div class="menu">
+    <a href="#" onclick="showSection('dashboard')">Dashboard</a>
+    <a href="#" onclick="showSection('pesanan')">Pesanan</a>
+    <a href="#" onclick="logout()">Logout</a>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" class="section">
+    <h2>Dashboard</h2>
+    <div class="card">
+      Total Pesanan: <b id="total">0</b>
+    </div>
+
+    <div class="card" id="notif">
+      Tidak ada pesanan baru
+    </div>
+  </div>
+
+  <!-- PESANAN -->
+  <div id="pesanan" class="section" style="display:none;">
+    <h2>Pesanan Masuk</h2>
+    <div id="list"></div>
+  </div>
+
+</div>
+
+<script>
+
+// =====================
+// NAVIGASI
+// =====================
+function showSection(id){
+  document.querySelectorAll(".section").forEach(s=>s.style.display="none");
+  document.getElementById(id).style.display="block";
+}
+
+// =====================
+// AMBIL DATA
+// =====================
+let data = JSON.parse(localStorage.getItem("pesanan")) || [];
+
+// =====================
+// UPDATE DASHBOARD
+// =====================
+function update(){
+  document.getElementById("total").innerText = data.length;
+
+  let notif = document.getElementById("notif");
+
+  if(data.length > 0){
+    notif.innerHTML = "🔔 Ada " + data.length + " pesanan masuk!";
+  } else {
+    notif.innerHTML = "Tidak ada pesanan";
+  }
+}
+
+// =====================
+// RENDER PESANAN
+// =====================
+function render(){
+  let list = document.getElementById("list");
+  list.innerHTML = "";
+
+  data.forEach((p,i)=>{
+    let item = document.createElement("div");
+    item.className = "card";
+
+    let status = p.status || "pending";
+
+    item.innerHTML = `
+      <b>${p.nama}</b> pesan <b>${p.jumlah}</b><br>
+      <span class="status ${status=='done'?'done':'pending'}">
+        ${status=='done'?'Selesai':'Menunggu'}
+      </span>
+
+      <button class="confirm" onclick="konfirmasi(${i})">✔</button>
+      <button class="delete" onclick="hapus(${i})">❌</button>
+    `;
+
+    list.appendChild(item);
+  });
+}
+
+// =====================
+// KONFIRMASI
+// =====================
+function konfirmasi(i){
+  data[i].status = "done";
+  localStorage.setItem("pesanan", JSON.stringify(data));
+  render();
+}
+
+// =====================
+// HAPUS
+// =====================
+function hapus(i){
+  if(confirm("Hapus pesanan?")){
+    data.splice(i,1);
+    localStorage.setItem("pesanan", JSON.stringify(data));
+    render();
+    update();
+  }
+}
+
+// =====================
+// AUTO REFRESH
+// =====================
+setInterval(()=>{
+  data = JSON.parse(localStorage.getItem("pesanan")) || [];
+  update();
+  render();
+},2000);
+
+// =====================
+function logout(){
+  window.location.href="index copy.html";
+}
+
+// INIT
+update();
+render();
+
+
+setInterval(() => {
+  pesanan = JSON.parse(localStorage.getItem("pesanan")) || [];
+  renderPesanan();
+  updateDashboard();
+}, 2000);
+function renderPesanan() {
+  let list = document.getElementById("listPesanan");
+  list.innerHTML = "";
+
+  if (pesanan.length === 0) {
+    list.innerHTML = "<i>Belum ada pesanan</i>";
+    return;
+  }
+
+  pesanan.forEach((p, i) => {
+    let color = "";
+
+    if (p.status === "pending") color = "orange";
+    if (p.status === "proses") color = "blue";
+    if (p.status === "selesai") color = "green";
+
+    let li = document.createElement("li");
+
+    li.innerHTML = `
+      <div style="padding:10px; border:1px solid #ddd; margin-bottom:10px; border-radius:6px;">
+        <b>${p.nama}</b> - ${p.jumlah}
+        <br>
+        Status: <span style="color:${color}; font-weight:bold;">
+          ${p.status}
+        </span>
+
+        <div style="margin-top:8px;">
+          <button onclick="proses(${i})">Proses</button>
+          <button onclick="selesai(${i})">Selesai</button>
+          <button onclick="hapus(${i})" style="background:red;color:white;">Hapus</button>
+        </div>
+      </div>
+    `;
+
+    list.appendChild(li);
+  });
+}
+function proses(index) {
+  pesanan[index].status = "proses";
+  localStorage.setItem("pesanan", JSON.stringify(pesanan));
+  renderPesanan();
+}
+function selesai(index) {
+  pesanan[index].status = "selesai";
+  localStorage.setItem("pesanan", JSON.stringify(pesanan));
+  renderPesanan();
+}
+</script>
+
+
+</body>
+</html>
